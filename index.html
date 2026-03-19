@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Reflection Journal</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: Georgia, 'Times New Roman', serif;
+      background-color: #f0f4f3;
+      color: #3a4a4b;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      font-weight: 400;
+      font-size: 1.8rem;
+      color: #4a6b6f;
+      margin-bottom: 2rem;
+      letter-spacing: 0.02em;
+    }
+
+    .editor {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      margin-bottom: 2rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      border: 1px solid #d4ddd9;
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: inherit;
+      font-size: 1rem;
+      color: #3a4a4b;
+      background: #f8faf9;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      border-color: #8ab4a8;
+    }
+
+    textarea::placeholder {
+      color: #a0b5ac;
+    }
+
+    button.save {
+      display: block;
+      margin: 1rem auto 0;
+      padding: 0.6rem 2rem;
+      background: #7da99b;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button.save:hover { background: #6b9486; }
+
+    .entries { display: flex; flex-direction: column; gap: 1rem; }
+
+    .entry {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      position: relative;
+    }
+
+    .entry-time {
+      font-size: 0.8rem;
+      color: #8fa8a0;
+      margin-bottom: 0.5rem;
+    }
+
+    .entry-text {
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
+
+    .entry-delete {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: none;
+      border: none;
+      color: #c4b8b8;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0.25rem;
+      line-height: 1;
+      border-radius: 4px;
+      transition: color 0.2s;
+    }
+
+    .entry-delete:hover { color: #c27a7a; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Daily Reflection Journal</h1>
+
+    <div class="editor">
+      <textarea id="reflection" placeholder="What's on your mind today?"></textarea>
+      <button class="save" onclick="saveEntry()">Save</button>
+    </div>
+
+    <div class="entries" id="entries"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'journal_entries';
+
+    function getEntries() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function saveEntries(entries) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    function saveEntry() {
+      const textarea = document.getElementById('reflection');
+      const text = textarea.value.trim();
+      if (!text) return;
+
+      const entries = getEntries();
+      entries.unshift({ text, timestamp: new Date().toISOString() });
+      saveEntries(entries);
+      textarea.value = '';
+      render();
+    }
+
+    function deleteEntry(index) {
+      const entries = getEntries();
+      entries.splice(index, 1);
+      saveEntries(entries);
+      render();
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString(undefined, {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      }) + ' at ' + d.toLocaleTimeString(undefined, {
+        hour: 'numeric', minute: '2-digit'
+      });
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function render() {
+      const container = document.getElementById('entries');
+      const entries = getEntries();
+      container.innerHTML = entries.map((e, i) => `
+        <div class="entry">
+          <button class="entry-delete" onclick="deleteEntry(${i})" title="Delete">&times;</button>
+          <div class="entry-time">${formatDate(e.timestamp)}</div>
+          <div class="entry-text">${escapeHTML(e.text)}</div>
+        </div>
+      `).join('');
+    }
+
+    render();
+  </script>
+</body>
+</html>
