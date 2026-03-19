@@ -113,9 +113,95 @@
     }
 
     .entry-delete:hover { color: #c27a7a; }
+
+    .dark-toggle {
+      position: absolute;
+      top: 2rem;
+      right: 1rem;
+      background: none;
+      border: 1px solid #c4d4ce;
+      border-radius: 8px;
+      padding: 0.4rem 0.7rem;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      line-height: 1;
+    }
+
+    .dark-toggle:hover { border-color: #8ab4a8; }
+
+    /* Dark mode */
+    body.dark {
+      background-color: #1a2120;
+      color: #c8d5d0;
+    }
+
+    body.dark h1 { color: #8abcae; }
+
+    body.dark .editor,
+    body.dark .entry {
+      background: #243130;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    body.dark textarea {
+      background: #1e2a28;
+      border-color: #3a524c;
+      color: #c8d5d0;
+    }
+
+    body.dark textarea:focus { border-color: #6b9a8a; }
+    body.dark textarea::placeholder { color: #5e7a70; }
+
+    body.dark button.save { background: #5e8e7e; }
+    body.dark button.save:hover { background: #4e7a6c; }
+
+    body.dark .entry-time { color: #6e9488; }
+    body.dark .entry-delete { color: #5a6e68; }
+    body.dark .entry-delete:hover { color: #c27a7a; }
+
+    body.dark .dark-toggle { border-color: #3a524c; }
+    body.dark .dark-toggle:hover { border-color: #6b9a8a; }
+
+    .search-bar {
+      width: 100%;
+      border: 1px solid #d4ddd9;
+      border-radius: 8px;
+      padding: 0.7rem 1rem 0.7rem 2.4rem;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: #3a4a4b;
+      background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a0b5ac' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") 0.75rem center no-repeat;
+      outline: none;
+      margin-bottom: 1.25rem;
+      transition: border-color 0.2s;
+    }
+
+    .search-bar:focus { border-color: #8ab4a8; }
+    .search-bar::placeholder { color: #a0b5ac; }
+
+    body.dark .search-bar {
+      background-color: #243130;
+      border-color: #3a524c;
+      color: #c8d5d0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235e7a70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
+    }
+
+    body.dark .search-bar:focus { border-color: #6b9a8a; }
+    body.dark .search-bar::placeholder { color: #5e7a70; }
+
+    .no-results {
+      text-align: center;
+      color: #a0b5ac;
+      font-style: italic;
+      padding: 1rem;
+    }
+
+    body.dark .no-results { color: #5e7a70; }
   </style>
 </head>
 <body>
+  <button class="dark-toggle" onclick="toggleDark()" title="Toggle dark mode" id="darkBtn">🌙</button>
   <div class="container">
     <h1>Daily Reflection Journal</h1>
 
@@ -124,6 +210,7 @@
       <button class="save" onclick="saveEntry()">Save</button>
     </div>
 
+    <input type="text" class="search-bar" id="search" placeholder="Search entries..." oninput="render()">
     <div class="entries" id="entries"></div>
   </div>
 
@@ -174,14 +261,39 @@
 
     function render() {
       const container = document.getElementById('entries');
+      const query = document.getElementById('search').value.toLowerCase().trim();
       const entries = getEntries();
-      container.innerHTML = entries.map((e, i) => `
-        <div class="entry">
-          <button class="entry-delete" onclick="deleteEntry(${i})" title="Delete">&times;</button>
-          <div class="entry-time">${formatDate(e.timestamp)}</div>
-          <div class="entry-text">${escapeHTML(e.text)}</div>
-        </div>
-      `).join('');
+      const filtered = query
+        ? entries.filter(e => e.text.toLowerCase().includes(query))
+        : entries;
+
+      if (query && filtered.length === 0) {
+        container.innerHTML = '<div class="no-results">No entries match your search</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map((e, i) => {
+        const realIndex = query ? entries.indexOf(e) : i;
+        return `
+          <div class="entry">
+            <button class="entry-delete" onclick="deleteEntry(${realIndex})" title="Delete">&times;</button>
+            <div class="entry-time">${formatDate(e.timestamp)}</div>
+            <div class="entry-text">${escapeHTML(e.text)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleDark() {
+      const isDark = document.body.classList.toggle('dark');
+      localStorage.setItem('journal_dark', isDark ? '1' : '0');
+      document.getElementById('darkBtn').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    // Restore dark mode preference
+    if (localStorage.getItem('journal_dark') === '1') {
+      document.body.classList.add('dark');
+      document.getElementById('darkBtn').textContent = '☀️';
     }
 
     render();
